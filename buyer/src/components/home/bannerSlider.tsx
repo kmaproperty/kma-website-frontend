@@ -356,7 +356,7 @@ const RenderSliderBody = ({
 
       <a
         href={TARGET_URL}
-        className="absolute inset-0 z-20 block w-full h-full cursor-pointer"
+        className="absolute inset-0 z-10 block w-full h-full cursor-pointer"
         aria-label="Yugen Golf City Goa"
       />
     </div>
