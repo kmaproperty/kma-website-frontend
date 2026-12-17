@@ -15,7 +15,7 @@ export interface BlogPost {
 
 export async function fetchWPPosts(): Promise<BlogPost[]> {
   try {
-    const res = await fetch(`${WP_API_URL}/posts?_embed&per_page=20`, {
+    const res = await fetch(`${WP_API_URL}/posts?_embed&per_page=100`, {
       headers: {
         'Cache-Control': 'no-cache, no-store, must-revalidate',
       },
