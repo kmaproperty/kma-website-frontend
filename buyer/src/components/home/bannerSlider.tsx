@@ -318,7 +318,7 @@ import { useEffect, useState, useMemo } from "react";
 import Slider from "react-slick";
 import Image from "next/image";
 
-type SliderItem = { imagePath: string; alt?: string };
+type SliderItem = { imagePath: string; alt?: string; targetUrl?: string };
 
 const TARGET_URL = "https://kmaglobalproperty.in/yugen-golf-city-goa/";
 
@@ -355,7 +355,7 @@ const RenderSliderBody = ({
       </div>
 
       <a
-        href={TARGET_URL}
+        href={sliderItem?.targetUrl}
         className="absolute inset-0 z-10 block w-full h-full cursor-pointer"
         aria-label="Yugen Golf City Goa"
       />
