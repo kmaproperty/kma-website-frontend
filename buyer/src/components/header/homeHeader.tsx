@@ -279,7 +279,7 @@ const handleHeaderSubMenuClick = (label: string) => {
             className="flex items-center px-1.5 pr-6 shrink-0 cursor-pointer"
           >
             <Image
-              src="/assets/kma-logo-white.svg"
+              src="/assets/kma-logo-new.svg"
               width={100}
               height={35}
               alt="logo"

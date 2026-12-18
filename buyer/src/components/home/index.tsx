@@ -789,25 +789,40 @@ export default function Home({ propertyMasterData, propertyCitiesData }) {
   const mobileImageSlider = useMemo(
     () => [
       {
-        imagePath: "/assets/backgroundSlider/twoMobile.webp",
-        alt: "Yugen Goa",
+        imagePath: "/assets/backgroundSlider/oryza_mobile.png",
+        alt: "oryza",
+        targetUrl: "https://kmaglobalproperty.in/the-oryza-sector-88a-gurgaon/"
       },
       {
-        imagePath: "/assets/backgroundSlider/oneMobile.webp",
-        alt: "Yugen Goa",
+        imagePath: "/assets/backgroundSlider/verano_mobile.pmg",
+        alt: "Verano",
+        targetUrl: "https://kmaglobalproperty.in/godrej-verano-sector-63a-gurugram/"
       },
       {
-        imagePath: "/assets/backgroundSlider/threeMobile.webp",
-        alt: "Yugen Goa",
+        imagePath: "/assets/backgroundSlider/aeroone_mobile.png",
+        alt: "Aeroone",
+        targetUrl: "https://kmaglobalproperty.in/mvn-aeroone-sector-37d-gurugram/"
       },
-      {
-        imagePath: "/assets/backgroundSlider/fourMobile.webp",
-        alt: "Yugen Goa",
-      },
-      {
-        imagePath: "/assets/backgroundSlider/fiveMobile.webp",
-        alt: "Yugen Goa",
-      },
+      // {
+      //   imagePath: "/assets/backgroundSlider/twoMobile.webp",
+      //   alt: "Yugen Goa",
+      // },
+      // {
+      //   imagePath: "/assets/backgroundSlider/oneMobile.webp",
+      //   alt: "Yugen Goa",
+      // },
+      // {
+      //   imagePath: "/assets/backgroundSlider/threeMobile.webp",
+      //   alt: "Yugen Goa",
+      // },
+      // {
+      //   imagePath: "/assets/backgroundSlider/fourMobile.webp",
+      //   alt: "Yugen Goa",
+      // },
+      // {
+      //   imagePath: "/assets/backgroundSlider/fiveMobile.webp",
+      //   alt: "Yugen Goa",
+      // },
       // {
       //   imagePath: "/assets/backgroundSlider/bannerImage1.avif",
       //   alt: "Yugen Goa",
@@ -836,25 +851,40 @@ export default function Home({ propertyMasterData, propertyCitiesData }) {
   const desktopImageSlider = useMemo(
     () => [
       {
-        imagePath: "/assets/backgroundSlider/one.webp",
-        alt: "Yugen Goa",
+        imagePath: "/assets/backgroundSlider/oryza.webp",
+        alt: "oryza",
+        targetUrl: "https://kmaglobalproperty.in/the-oryza-sector-88a-gurgaon/"
       },
       {
-        imagePath: "/assets/backgroundSlider/two.webp",
-        alt: "Yugen Goa",
+        imagePath: "/assets/backgroundSlider/Verano.png",
+        alt: "Verano",
+        targetUrl: "https://kmaglobalproperty.in/godrej-verano-sector-63a-gurugram/"
       },
       {
-        imagePath: "/assets/backgroundSlider/three.webp",
-        alt: "Yugen Goa",
+        imagePath: "/assets/backgroundSlider/Aeroone.png",
+        alt: "Aeroone",
+        targetUrl: "https://kmaglobalproperty.in/mvn-aeroone-sector-37d-gurugram/"
       },
-      {
-        imagePath: "/assets/backgroundSlider/four.webp",
-        alt: "Yugen Goa",
-      },
-      {
-        imagePath: "/assets/backgroundSlider/five.webp",
-        alt: "Yugen Goa",
-      },
+      // {
+      //   imagePath: "/assets/backgroundSlider/one.webp",
+      //   alt: "Yugen Goa",
+      // },
+      // {
+      //   imagePath: "/assets/backgroundSlider/two.webp",
+      //   alt: "Yugen Goa",
+      // },
+      // {
+      //   imagePath: "/assets/backgroundSlider/three.webp",
+      //   alt: "Yugen Goa",
+      // },
+      // {
+      //   imagePath: "/assets/backgroundSlider/four.webp",
+      //   alt: "Yugen Goa",
+      // },
+      // {
+      //   imagePath: "/assets/backgroundSlider/five.webp",
+      //   alt: "Yugen Goa",
+      // },
       // {
       //   imagePath: "/assets/backgroundSlider/bg1.png",
       //   alt: "Yugen Goa",
