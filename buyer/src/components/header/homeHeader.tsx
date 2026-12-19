@@ -283,7 +283,7 @@ const handleHeaderSubMenuClick = (label: string) => {
               width={100}
               height={35}
               alt="logo"
-              className="w-[80px] h-[33px] 2md:w-[100px] 2md:h-[38px]"
+              className="w-[80px] h-[33px] 2md:w-[100px] 2md:h-[40px] -translate-y-[5px] 2md:-translate-y-[6px]"
             />
           </div>
         </div>
