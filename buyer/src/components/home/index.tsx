@@ -680,6 +680,7 @@ import PosterBannerSlider from "../PosterBannerSlider";
 import Link from "next/link";
 import DemandHeatMap from "./DemandHeatMap";
 import HighDemandProjects from "./HighDemandProjects";
+import GiftLaunch from "./GiftLaunch";
 
 const LazyNeedSection = dynamic(() => import("./needSection"), { loading: () => <div className="min-h-[200px]" /> });
 const LazyRealEstateSection = dynamic(() => import("./realEstetSection"), { loading: () => <div className="min-h-[200px]" /> });
@@ -856,14 +857,19 @@ export default function Home({ propertyMasterData, propertyCitiesData }) {
         targetUrl: "https://kmaglobalproperty.in/the-oryza-sector-88a-gurgaon/"
       },
       {
-        imagePath: "/assets/backgroundSlider/Verano.png",
+        imagePath: "/assets/backgroundSlider/verano_new.png",
         alt: "Verano",
         targetUrl: "https://kmaglobalproperty.in/godrej-verano-sector-63a-gurugram/"
       },
       {
-        imagePath: "/assets/backgroundSlider/Aeroone.png",
+        imagePath: "/assets/backgroundSlider/LandT_new.png",
         alt: "Aeroone",
-        targetUrl: "https://kmaglobalproperty.in/mvn-aeroone-sector-37d-gurugram/"
+        targetUrl: "https://kmaglobalproperty.in/lt-aravista_sec86/"
+      },
+      {
+        imagePath: "/assets/backgroundSlider/cocoa_new.png",
+        alt: "Cocoa",
+        targetUrl: "https://kmaglobalproperty.in/cocoa-county/"
       },
       // {
       //   imagePath: "/assets/backgroundSlider/one.webp",
@@ -990,6 +996,7 @@ export default function Home({ propertyMasterData, propertyCitiesData }) {
       </div>
 
       <DemandHeatMap/>
+      <GiftLaunch/>
 
       <div className="my-16 flex justify-center overflow-hidden">
         <div className="w-[90%] md:w-[75%]">
