@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 const LABEL = "Santa's Surprise";
 const GIFT = { icon: "🚗", text: "Free site visit with pickup & drop*", valid: "31 Dec" };
 
-const LEAD_ENDPOINT = "";
+const LEAD_ENDPOINT = "/api/gift-lead";
 
 type Budget = "low" | "mid" | "high";
 type Why = "self" | "inv";
@@ -87,13 +87,10 @@ export default function GiftLaunch() {
     track("gift_open");
   };
 
-  // Ad link: ?unwrap=1 lagane se page khulte hi gift khul jayega
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("unwrap") === "1") show();
   }, []);
 
-  // Native dialog: browser ki top layer mein khulta hai, baaki page inert ho jata hai.
-  // Isse koi aur modal ya focus-trap input ka focus nahi chheen sakta.
   useEffect(() => {
     const d = dlg.current;
     if (!open || !d || d.open) return;
@@ -123,14 +120,29 @@ export default function GiftLaunch() {
     if (!agree) return setErr("Contact ki sehmati zaroori hai");
     setErr("");
     setBusy(true);
-    const lead = { name: n, phone, budget, purpose: why, project: match.n, gift: GIFT.text, source: "santa-gift", page: window.location.href };
+
+    const lead = {
+      name: n,
+      phone,
+      budget,
+      purpose: why,
+      project: match.n,
+      gift: GIFT.text,
+      source: "santa-gift",
+      page: window.location.href,
+    };
+
     try {
-      if (LEAD_ENDPOINT) {
-        const res = await fetch(LEAD_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) });
-        if (!res.ok) throw new Error("bad response");
-      } else {
-        console.log("GIFT LEAD (LEAD_ENDPOINT set nahi hai):", lead);
+      const res = await fetch(LEAD_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lead),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "bad response");
       }
+
       track("gift_lead_submit", { budget, purpose: why, project: match.n });
       setStep(4);
     } catch {
