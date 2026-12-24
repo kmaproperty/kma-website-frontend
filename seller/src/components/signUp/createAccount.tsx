@@ -737,9 +737,796 @@
 //   );
 // }
 
+// "use client";
+// import { InputBase, Dialog, DialogContent } from "@mui/material";
+// import React, { useCallback, useEffect, useRef, useState } from "react";
+// import { OptionType } from "../common/asyncSelect";
+// import { usePathname, useSearchParams } from "next/navigation";
+// import { useRouter } from 'nextjs-toploader/app';
+// import { LIST_TYPE, USER_TYPE } from "@/lib/enums";
+// import {
+//   createChannelPartnerApiHandler,
+//   CreateChannelPartnerPayload,
+//   createOwnerApiHandler,
+//   CreateOwnerPayload,
+//   CreateOwnerResponse,
+//   User,
+// } from "@/services/authService";
+// import { useMutation, useQuery } from "@tanstack/react-query";
+// import { CitiesResponse, getCityApiHandler, getFileUploadUrlApiHandler, GetFileUploadUrlPayload, GetFileUploadUrlResponse, uploadFileToS3ApiHandler, UploadFileToS3Payload, UploadFileToS3Response } from "@/services/masterService";
+// import { MultiValue } from "react-select";
+// import { ListType } from "@/types/user";
+// import { useDispatch, useSelector } from "react-redux";
+// import { resetForm, setFormField } from "@/store/createAccountSlice";
+// import { RootState } from "@/store/store";
+// import { clearAuthCookies, createURLSearchParam } from "@/lib/helper";
+// import { toast } from "react-toastify";
+// import { ValidateChannelPartnerCodeApiHandler, ValidateChannelPartnerCodePayload, ValidateChannelPartnerCodeResponse, validateEmailApiHandler, ValidateEmailPayload, ValidateEmailResponse } from "@/services/userService";
+// import DynamicAsyncAutocomplete from "../common/dynamicAsyncSelectMui";
+// import DynamicSelect from "../common/select";
+// import { useCitySearch } from "@/api/hooks/useCitySearch";
+// import Spinner from "../common/spinner";
+// import ImageUpload from "../common/upload";
+
+// const ZONE_OPTIONS: OptionType[] = [
+//   { label: "Golf Course Road", value: "Golf Course Road" },
+//   { label: "Golf Course Ext Road", value: "Golf Course Ext Road" },
+//   { label: "Southern Peripheral Road", value: "Southern Peripheral Road" },
+//   { label: "New Gurgaon", value: "New Gurgaon" },
+//   { label: "Dwarka Expressway", value: "Dwarka Expressway" },
+//   { label: "Sohna Road & NH48", value: "Sohna Road & NH48" },
+//   { label: "Old Gurgaon", value: "Old Gurgaon" },
+// ];
+
+// interface FormData {
+//   fullName: string;
+//   email: string;
+//   partnerCode: string;
+//   city: OptionType | MultiValue<OptionType> | null;
+//   zone?: OptionType | null;
+//   businessSince: string;
+//   firmName: string;
+//   about: string;
+// }
+
+// interface FormErrors {
+//   [key: string]: string;
+// }
+
+// export default function CreateAccount({ step }: { step: number }) {
+//   const { loadCities } = useCitySearch();
+//   const searchParams = useSearchParams();
+//   const router = useRouter();
+//   const pathname = usePathname();
+//   const dateRef = useRef<HTMLInputElement | null>(null);
+//   const searchRef = useRef<any>(null);
+//   const propertyIntent = searchParams.get("propertyIntent");
+//   const [userData, setUserData] = useState<User | null>(null);
+
+//   const formData = useSelector((state: RootState) => state.form);
+//   const dispatch = useDispatch();
+//   const [formErrors, setFormErrors] = useState<FormErrors>({});
+//   const [codeError, setCodeError] = useState(false);
+//   const [emailError, setEmailError] = useState(false);
+//   const [generatedCpCode, setGeneratedCpCode] = useState<string | null>(null);
+//   const [showCpCodeDialog, setShowCpCodeDialog] = useState(false);
+
+//   const { data } = useQuery<CitiesResponse, Error, string[]>({
+//     queryKey: ["cities"],
+//     queryFn: getCityApiHandler,
+//     select: (response: CitiesResponse) => {
+//       return response.data;
+//     },
+//   });
+
+//   const handleChange = useCallback((field: keyof FormData, value: string) => {
+//     dispatch(setFormField({ key: field, value }));
+//     if (field !== "partnerCode") {
+//       setFormErrors((prev) => ({
+//         ...prev,
+//         [field]: "",
+//       }));
+//     }
+//   }, [dispatch]);
+
+//   const handleUpload = (uploadedFile: any) => {
+//     dispatch(setFormField({ key: "profilePhoto", value: uploadedFile }));
+//     dispatch(setFormField({ key: "profilePreview", value: URL.createObjectURL(uploadedFile) }));
+//   };
+
+//   const validateStep = useCallback(() => {
+//     const errors: FormErrors = {};
+
+//     if (step === 1) {
+//       if (!formData.fullName.trim()) errors.fullName = "Full name is required";
+//       if (formData.email.trim() && !/\S+@\S+\.\S+/.test(formData.email)) {
+//         errors.email = "Invalid email format";
+//       }
+
+//       // Owner Step 1: City and Zone are required
+//       if (userData?.role === USER_TYPE.OWNER) {
+//         if (!formData.city) {
+//           errors.city = "City is required";
+//         }
+//         if (!(formData as any).zone) {
+//           errors.zone = "Zone is required";
+//         }
+//       }
+//     }
+
+//     if (step === 2) {
+//       // Channel Partner Step 2: City and Zone are required
+//       if (
+//         (Array.isArray(formData.city) && formData.city.length === 0) ||
+//         !formData.city
+//       ) {
+//         errors.city = "City is required";
+//       }
+//       if (!(formData as any).zone) {
+//         errors.zone = "Zone is required";
+//       }
+//       if (!formData.businessSince)
+//         errors.businessSince = "Business since is required";
+//       if (!formData.firmName.trim()) errors.firmName = "Firm name is required";
+//     }
+
+//     setFormErrors(errors);
+//     return Object.keys(errors).length === 0;
+//   }, [formData, step, userData]);
+
+//   const handleNextStep = () => {
+//     if (validateStep()) {
+//       router.push("/additional-details");
+//     }
+//   };
+
+//   const { mutate: handleOwnerCreate, isPending: ownerLoader } = useMutation({
+//     mutationFn: async (
+//       payload: CreateOwnerPayload
+//     ): Promise<CreateOwnerResponse> => {
+//       return await createOwnerApiHandler(payload);
+//     },
+//     onSuccess: (response: CreateOwnerResponse) => {
+//       localStorage.setItem("user", JSON.stringify(response.user));
+//       dispatch(resetForm());
+//       toast.success(response.message);
+//       router.replace('/kyc?tabName=Agreement%20Signature');
+//     },
+//     onError: (error: any) => {
+//       if (Array.isArray(error.message)) {
+//         error.message.map((item: string) => {
+//           toast.error(item);
+//         });
+//       } else {
+//         toast.error(error.message);
+//       }
+//     },
+//   });
+
+//   const {
+//     mutate: handleChannelPartnerCreate,
+//     isPending: channelPartnerLoader,
+//   } = useMutation({
+//     mutationFn: async (
+//       payload: CreateChannelPartnerPayload
+//     ): Promise<CreateOwnerResponse> => {
+//       return await createChannelPartnerApiHandler(payload);
+//     },
+//     onSuccess: (response: CreateOwnerResponse) => {
+//       localStorage.setItem("user", JSON.stringify(response.user));
+//       dispatch(resetForm());
+//       const code = response.user?.channelPartnerCode;
+//       if (code) {
+//         setGeneratedCpCode(code);
+//         setShowCpCodeDialog(true);
+//         return;
+//       }
+//       toast.success(response.message);
+//       router.push('/kyc');
+//     },
+//     onError: (error: any) => {
+//       if (Array.isArray(error.message)) {
+//         error.message.map((item: string) => {
+//           toast.error(item);
+//         });
+//       } else {
+//         toast.error(error.message);
+//       }
+//     },
+//   });
+
+//   const { mutate: validateEmailAddress } = useMutation({
+//     mutationFn: async (
+//       payload: ValidateEmailPayload
+//     ): Promise<ValidateEmailResponse> => {
+//       return await validateEmailApiHandler(payload);
+//     },
+//     onSuccess: (response: ValidateEmailResponse) => {
+//       if (response?.success) {
+//         setFormErrors((pre) => ({ ...pre, email: "" }));
+//         setEmailError(false);
+//       } else {
+//         setFormErrors((pre) => ({ ...pre, email: response.message }));
+//         setEmailError(true);
+//       }
+//     },
+//     onError: (error: any) => {
+//       if (error?.success) {
+//         setFormErrors((pre) => ({ ...pre, email: "" }));
+//         setEmailError(false);
+//       } else {
+//         setFormErrors((pre) => ({ ...pre, email: error.message }));
+//         setEmailError(true);
+//       }
+//     },
+//   });
+
+//   const { mutate: validateChannelParnterCode } = useMutation({
+//     mutationFn: async (
+//       payload: ValidateChannelPartnerCodePayload
+//     ): Promise<ValidateChannelPartnerCodeResponse> => {
+//       return await ValidateChannelPartnerCodeApiHandler(payload);
+//     },
+//     onSuccess: (response: ValidateChannelPartnerCodeResponse) => {
+//       if (response?.valid) {
+//         setFormErrors((pre) => ({ ...pre, partnerCode: "" }));
+//         setCodeError(false);
+//       } else {
+//         setFormErrors((pre) => ({ ...pre, partnerCode: response.message }));
+//         setCodeError(true);
+//       }
+//     },
+//     onError: (error: any) => {},
+//   });
+
+//   const { mutate: handleFileUpload, isPending: fileUrlLoader } = useMutation({
+//     mutationFn: async (
+//       payload: UploadFileToS3Payload
+//     ): Promise<UploadFileToS3Response> => {
+//       return await uploadFileToS3ApiHandler(payload);
+//     },
+//     onError: (error: any) => {
+//       if (Array.isArray(error.message)) {
+//         error.message.map((item: string) => {
+//           toast.error(item);
+//         });
+//       } else {
+//         toast.error(error.message);
+//       }
+//     },
+//   });
+
+//   const { mutate: handleGetFileUrl, isPending: fileLoader } = useMutation({
+//     mutationFn: async (
+//       payload: GetFileUploadUrlPayload
+//     ): Promise<GetFileUploadUrlResponse> => {
+//       return await getFileUploadUrlApiHandler(payload);
+//     },
+//     onError: (error: any) => {
+//       if (Array.isArray(error.message)) {
+//         error.message.map((item: string) => {
+//           toast.error(item);
+//         });
+//       } else {
+//         toast.error(error.message);
+//       }
+//     },
+//   });
+
+//   const handleSubmit = () => {
+//     if (userData?.role === USER_TYPE.OWNER) {
+//       if (validateStep()) {
+//         if (emailError) {
+//           return;
+//         }
+//         let payload: any = {
+//           name: formData.fullName,
+//           email: formData.email,
+//           intent: (propertyIntent ?? LIST_TYPE.SELL) as ListType,
+//           phone: userData.phone,
+//           city: (formData.city as any)?.label ?? "",
+//           zone: (formData as any).zone?.value ?? "",
+//         };
+
+//         if (formData.profilePhoto) {
+//           handleGetFileUrl(
+//             {
+//               contentType: formData.profilePhoto.type,
+//               filename: formData.profilePhoto.name,
+//               expiresIn: 3600,
+//               folder: process.env.NEXT_PUBLIC_AWS_FOLDER,
+//             },
+//             {
+//               onSuccess: (response: GetFileUploadUrlResponse) => {
+//                 if (response.success) {
+//                   handleFileUpload(
+//                     { url: response.data.url, file: formData.profilePhoto },
+//                     {
+//                       onSuccess: () => {
+//                         payload = { ...payload, profilePhotoUrl: response.data.key };
+//                         handleOwnerCreate(payload);
+//                       },
+//                     }
+//                   );
+//                 } else {
+//                   toast.error(`Failed to get upload URL for ${formData.profilePhoto.name}`);
+//                 }
+//               },
+//             }
+//           );
+//         } else {
+//           handleOwnerCreate(payload);
+//         }
+//       }
+//     } else {
+//       if (step === 1) {
+//         if (emailError) {
+//           return;
+//         }
+//         handleNextStep();
+//       } else if (validateStep()) {
+//         let payload: any = {
+//           name: formData.fullName,
+//           ...(formData.email.trim() ? { email: formData.email.trim() } : {}),
+//           firmName: formData.firmName,
+//           businessSince: formData.businessSince,
+//           cities: Array.isArray(formData.city)
+//             ? formData.city.map((item) => item.label).join(",")
+//             : (formData.city as any)?.label ?? "",
+//           zone: (formData as any).zone?.value ?? "",
+//           aboutYourSelf: formData.about,
+//           intent: (propertyIntent ?? LIST_TYPE.SELL) as ListType,
+//           phone: userData?.phone ?? "",
+//         };
+
+//         if (formData.profilePhoto) {
+//           handleGetFileUrl(
+//             {
+//               contentType: formData.profilePhoto.type,
+//               filename: formData.profilePhoto.name,
+//               expiresIn: 3600,
+//               folder: process.env.NEXT_PUBLIC_AWS_FOLDER,
+//             },
+//             {
+//               onSuccess: (response: GetFileUploadUrlResponse) => {
+//                 if (response.success) {
+//                   handleFileUpload(
+//                     { url: response.data.url, file: formData.profilePhoto },
+//                     {
+//                       onSuccess: () => {
+//                         payload = { ...payload, profilePhotoUrl: response.data.key };
+//                         handleChannelPartnerCreate(payload);
+//                       },
+//                     }
+//                   );
+//                 } else {
+//                   toast.error(`Failed to get upload URL for ${formData.profilePhoto.name}`);
+//                 }
+//               },
+//             }
+//           );
+//         } else {
+//           handleChannelPartnerCreate(payload);
+//         }
+//       }
+//     }
+//   };
+
+//   const handleRedirectCode = () => {
+//     const params = createURLSearchParam({
+//       isContactInformation: true,
+//     });
+//     router.push(`${pathname}${params}`);
+//   };
+
+//   useEffect(() => {
+//     let user = localStorage.getItem("user");
+//     const userData: User = user ? JSON.parse(user) : null;
+//     if (!userData) {
+//       clearAuthCookies();
+//       localStorage.clear();
+//       router.push("/user-flow?postProperty=true");
+//       return;
+//     }
+//     setUserData(userData);
+//   }, []);
+
+//   const dynamicClass = (flag: string) => {
+//     return `
+//       box-border h-[47.81px] px-4 py-2 text-sm rounded-full 
+//       border focus:outline-none
+//       ${
+//         Boolean(flag)
+//           ? "border-red-500 focus:border-red-500"
+//           : "border-border focus:border-blue"
+//       }
+//       text-text-gray
+//     `;
+//   };
+
+//   return (
+//     <div
+//       className="bg-white relative w-full md:min-w-96 h-auto rounded-b-xl rounded-tr-xl"
+//       style={{ boxShadow: "0px 4px 20px 0px #0000000D", flexGrow: "11" }}
+//     >
+//       <div className="absolute rounded-full w-[90%] -top-[32px] rounded-[100px] bg-white h-[60px]"></div>
+//       <div className="pt-4 px-5">
+//         <div className="relative flex flex-wrap w-[90%] -top-[35px] text-sm gap-4 bg-white px-2 rounded-full">
+//           <p className="text-text-black font-semibold text-base lg:text-lg 1xl:text-xl">
+//             {userData?.role === USER_TYPE.CHANNEL_PARTNER ? "Continue Creating Your Account" : "Create Your Account"}
+//           </p>
+//         </div>
+//         <div className="relative -top-[35px] px-2 flex flex-col gap-6 md:gap-8 w-full">
+//           <p className="text-sm 1xl:text-base text-text-gray">
+//             {userData?.role === USER_TYPE.CHANNEL_PARTNER
+//               ? "Set up your professional identity on the KMA network."
+//               : "Join a community of over 3000+ real estate professionals and owners."}
+//           </p>
+//           <div className="flex flex-col gap-3">
+//             {step === 1 && (
+//               <>
+//                 <p className="required-label text-sm 1xl:text-base text-text-black">
+//                   Full Name*
+//                 </p>
+//                 <div>
+//                   <InputBase
+//                     placeholder="Enter your full name"
+//                     fullWidth
+//                     onChange={(e) => handleChange("fullName", e.target.value)}
+//                     value={formData.fullName}
+//                     className={dynamicClass(formErrors.fullName)}
+//                     inputProps={{
+//                       className: "placeholder-gray",
+//                     }}
+//                   />
+//                   {formErrors.fullName && (
+//                     <p className="pt-1 text-red-500 text-xs">
+//                       {formErrors.fullName}
+//                     </p>
+//                   )}
+//                 </div>
+//                 <p className="text-sm 1xl:text-base text-text-black">
+//                   Email Address <span className="text-text-gray text-xs">(optional)</span>
+//                 </p>
+//                 <div>
+//                   <InputBase
+//                     placeholder="Enter your email"
+//                     fullWidth
+//                     value={formData.email}
+//                     onChange={(e) => {
+//                       handleChange("email", e.target.value);
+//                       clearTimeout(searchRef.current);
+//                       searchRef.current = setTimeout(() => {
+//                         validateEmailAddress({ email: e.target.value });
+//                       }, 300);
+//                     }}
+//                     className={dynamicClass(formErrors.email)}
+//                     inputProps={{
+//                       className: "placeholder-gray",
+//                     }}
+//                   />
+//                   {formErrors.email && (
+//                     <p className="pt-1 text-red-500 text-xs">
+//                       {formErrors.email}
+//                     </p>
+//                   )}
+//                 </div>
+
+//                 {/* OWNER STEP 1: City & Zone */}
+//                 {userData?.role === USER_TYPE.OWNER && (
+//                   <>
+//                     <p className="required-label text-sm 1xl:text-base text-text-black">
+//                       City
+//                     </p>
+//                     <div>
+//                       <DynamicAsyncAutocomplete
+//                         isMulti={false}
+//                         isError={false}
+//                         placeholder={'Search city'}
+//                         onChange={(value: OptionType) => {
+//                           dispatch(setFormField({ key: "city", value }));
+//                           setFormErrors((prev) => ({ ...prev, city: "" }));
+//                         }}
+//                         loadOptions={loadCities}
+//                         value={formData.city}
+//                         minHeight={"47px"}
+//                       />
+//                       {formErrors.city && (
+//                         <p className="pt-1 text-red-500 text-xs">
+//                           {formErrors.city}
+//                         </p>
+//                       )}
+//                     </div>
+
+//                     <p className="required-label text-sm 1xl:text-base text-text-black mt-2">
+//                       Select Zone
+//                     </p>
+//                     <div>
+//                       <DynamicSelect
+//                         isMulti={false}
+//                         isError={Boolean(formErrors.zone)}
+//                         placeholder={"Select Zone"}
+//                         onChange={(value: OptionType) => {
+//                           dispatch(setFormField({ key: "zone", value }));
+//                           setFormErrors((prev) => ({ ...prev, zone: "" }));
+//                         }}
+//                         options={ZONE_OPTIONS}
+//                         value={(formData as any).zone}
+//                         minHeight={"47px"}
+//                         fontwidth={"14px"}
+//                       />
+//                       {formErrors.zone && (
+//                         <p className="pt-1 text-red-500 text-xs">
+//                           {formErrors.zone}
+//                         </p>
+//                       )}
+//                     </div>
+//                   </>
+//                 )}
+
+//                 <div>
+//                   <p className="required-label text-sm 1xl:text-base text-text-black">
+//                     Profile Photo*
+//                   </p>
+//                   <div className="pt-2">
+//                     <ImageUpload
+//                       onUpload={(file) => {
+//                         handleUpload(file[0]);
+//                       }}
+//                       type='photo'
+//                       accept={"image/jpeg, image/jpg, image/png"}
+//                       label="Drag and drop your photo here"
+//                       subLabel="Professional photos help in building better trust with clients."
+//                     />
+//                   </div>
+//                   {formData.profilePreview && (
+//                     <div className="mt-2">
+//                       <img
+//                         src={formData.profilePreview ?? ''}
+//                         alt="Preview"
+//                         className="w-30 h-30 object-cover rounded-xl border"
+//                       />
+//                     </div>
+//                   )}
+//                 </div>
+
+//                 {userData?.role === USER_TYPE.CHANNEL_PARTNER && (
+//                   <>
+//                     <p className="required-label text-sm 1xl:text-base text-text-black">
+//                       Channel Partner Code*
+//                     </p>
+//                     <InputBase
+//                       placeholder="Enter your unique partner code"
+//                       fullWidth
+//                       value={formData.partnerCode}
+//                       onChange={(e) => handleChange("partnerCode", e.target.value)}
+//                       className={dynamicClass(formErrors.partnerCode)}
+//                       inputProps={{
+//                         className: "placeholder-gray",
+//                       }}
+//                     />
+//                     {formErrors.partnerCode && (
+//                       <p className="pt-1 text-red-500 text-xs">
+//                         {formErrors.partnerCode}
+//                       </p>
+//                     )}
+//                   </>
+//                 )}
+//               </>
+//             )}
+
+//             {/* CHANNEL PARTNER STEP 2 */}
+//             {userData?.role === USER_TYPE.CHANNEL_PARTNER && (
+//               <>
+//                 {step === 2 && (
+//                   <>
+//                     <p className="required-label text-sm 1xl:text-base text-text-black">
+//                       City
+//                     </p>
+//                     <div>
+//                       <DynamicAsyncAutocomplete
+//                         isMulti={true}
+//                         isError={false}
+//                         placeholder={'Search city'}
+//                         onChange={(value: OptionType) => {
+//                           dispatch(setFormField({ key: "city", value }));
+//                           setFormErrors((prev) => ({ ...prev, city: "" }));
+//                         }}
+//                         loadOptions={loadCities}
+//                         value={formData.city ?? []}
+//                         minHeight={"47px"}
+//                       />
+//                       {formErrors.city && (
+//                         <p className="pt-1 text-red-500 text-xs">
+//                           {formErrors.city}
+//                         </p>
+//                       )}
+//                     </div>
+
+//                     <p className="required-label text-sm 1xl:text-base text-text-black mt-2">
+//                       Select Zone
+//                     </p>
+//                     <div>
+//                       <DynamicSelect
+//                         isMulti={false}
+//                         isError={Boolean(formErrors.zone)}
+//                         placeholder={"Select Zone"}
+//                         onChange={(value: OptionType) => {
+//                           dispatch(setFormField({ key: "zone", value }));
+//                           setFormErrors((prev) => ({ ...prev, zone: "" }));
+//                         }}
+//                         options={ZONE_OPTIONS}
+//                         value={(formData as any).zone}
+//                         minHeight={"47px"}
+//                         fontwidth={"14px"}
+//                       />
+//                       {formErrors.zone && (
+//                         <p className="pt-1 text-red-500 text-xs">
+//                           {formErrors.zone}
+//                         </p>
+//                       )}
+//                     </div>
+
+//                     <p className="required-label text-sm 1xl:text-base text-text-black">
+//                       In Business Since
+//                     </p>
+//                     <div onClick={() => { dateRef.current?.showPicker(); }}>
+//                       <InputBase
+//                         inputRef={dateRef}
+//                         placeholder="Select"
+//                         type="date"
+//                         fullWidth
+//                         onChange={(e) =>
+//                           handleChange("businessSince", e.target.value)
+//                         }
+//                         value={formData.businessSince}
+//                         className={dynamicClass(formErrors.businessSince)}
+//                         inputProps={{
+//                           className: "placeholder-gray",
+//                           max: new Date().toISOString().split('T')[0],
+//                         }}
+//                       />
+//                       {formErrors.businessSince && (
+//                         <p className="pt-1 text-red-500 text-xs">
+//                           {formErrors.businessSince}
+//                         </p>
+//                       )}
+//                     </div>
+//                     <p className="required-label text-sm 1xl:text-base text-text-black">
+//                       Business Name
+//                     </p>
+//                     <div>
+//                       <InputBase
+//                         placeholder="Enter firm name"
+//                         fullWidth
+//                         value={formData.firmName}
+//                         onChange={(e) =>
+//                           handleChange("firmName", e.target.value)
+//                         }
+//                         className={dynamicClass(formErrors.firmName)}
+//                         inputProps={{
+//                           className: "placeholder-gray",
+//                         }}
+//                       />
+//                       {formErrors.firmName && (
+//                         <p className="pt-1 text-red-500 text-xs">
+//                           {formErrors.firmName}
+//                         </p>
+//                       )}
+//                     </div>
+//                     <p className="text-sm 1xl:text-base text-text-black">
+//                       About Yourself
+//                     </p>
+//                     <InputBase
+//                       placeholder="Description..."
+//                       multiline
+//                       fullWidth
+//                       minRows={4}
+//                       value={formData.about}
+//                       onChange={(e) => handleChange("about", e.target.value)}
+//                       className="box-border text-sm text-text-gray rounded-xl border border-border focus:outline-none focus:border-blue"
+//                       sx={{
+//                         "& .MuiInputBase-input": {
+//                           padding: "1rem",
+//                         },
+//                       }}
+//                     />
+//                   </>
+//                 )}
+//                 {userData?.role === USER_TYPE.CHANNEL_PARTNER && step === 1 && (
+//                   <p className="text-sm 1xl:text-base text-text-gray">
+//                     Don&apos;t have a code?{" "}
+//                     <span onClick={handleRedirectCode} className="text-sm 1xl:text-base font-semibold underline text-text-black cursor-pointer">
+//                       Click Here
+//                     </span>{" "}
+//                     to get assistance from our partner support team.
+//                   </p>
+//                 )}
+//               </>
+//             )}
+//           </div>
+
+//           <div className="flex justify-start flex-col md:flex-row gap-4 items-center">
+//             <button
+//               disabled={ownerLoader || channelPartnerLoader || fileLoader || fileUrlLoader}
+//               onClick={handleSubmit}
+//               className="w-full md:w-auto text-sm 1xl:text-base animated-button px-12 py-3 border border-blue text-center cursor-pointer"
+//             >
+//               <span className="gap-3 relative">
+//                 {!(ownerLoader || channelPartnerLoader || fileLoader || fileUrlLoader) ? (
+//                   <p className="text-nowrap">
+//                     {USER_TYPE.CHANNEL_PARTNER === userData?.role
+//                       ? step === 1
+//                         ? "Next"
+//                         : "Create Account"
+//                       : "Create Account"}
+//                   </p>
+//                 ) : (
+//                   <Spinner size={20} className="h-[24px]" />
+//                 )}
+//               </span>
+//             </button>
+//           </div>
+//         </div>
+//       </div>
+
+//       <Dialog
+//         open={showCpCodeDialog}
+//         onClose={() => {}}
+//         slotProps={{ paper: { sx: { borderRadius: "14px" } } }}
+//       >
+//         <DialogContent sx={{ padding: 0 }}>
+//           <div className="w-full sm:w-[460px] bg-white rounded-[14px] p-6 sm:p-8 text-center">
+//             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#EEF2FF]">
+//               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+//                 <path d="M5 13l4 4L19 7" stroke="#010048" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+//               </svg>
+//             </div>
+//             <h2 className="text-xl sm:text-2xl font-semibold text-text-black">Welcome to KMA!</h2>
+//             <p className="mt-2 text-sm text-[#5C727D]">
+//               Your Channel Partner account is ready. Please note and save your
+//               Channel Partner code — you'll need it for future reference.
+//             </p>
+//             <div className="mt-5 rounded-xl border border-dashed border-[#C7CBE2] bg-[#F7F8FC] px-4 py-5">
+//               <p className="text-xs uppercase tracking-wide text-[#5C727D]">Your Channel Partner Code</p>
+//               <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-wider text-[#010048]">
+//                 {generatedCpCode}
+//               </p>
+//             </div>
+//             <div className="mt-6 flex flex-col sm:flex-row gap-3">
+//               <button
+//                 type="button"
+//                 onClick={() => {
+//                   if (generatedCpCode && typeof navigator !== "undefined" && navigator.clipboard) {
+//                     navigator.clipboard.writeText(generatedCpCode).catch(() => {});
+//                     toast.success("Code copied to clipboard");
+//                   }
+//                 }}
+//                 className="w-full sm:flex-1 h-11 rounded-full border border-[#010048] text-sm font-medium text-[#010048] hover:bg-[#0100481A]"
+//               >
+//                 Copy Code
+//               </button>
+//               <button
+//                 type="button"
+//                 onClick={() => {
+//                   setShowCpCodeDialog(false);
+//                   router.push("/kyc");
+//                 }}
+//                 className="w-full sm:flex-1 h-11 rounded-full bg-[#010048] text-sm font-semibold text-white hover:opacity-95"
+//               >
+//                 Continue to KYC
+//               </button>
+//             </div>
+//           </div>
+//         </DialogContent>
+//       </Dialog>
+//     </div>
+//   );
+// }
+
 "use client";
 import { InputBase, Dialog, DialogContent } from "@mui/material";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OptionType } from "../common/asyncSelect";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRouter } from 'nextjs-toploader/app';
@@ -778,6 +1565,18 @@ const ZONE_OPTIONS: OptionType[] = [
   { label: "Old Gurgaon", value: "Old Gurgaon" },
 ];
 
+const isGurugramCity = (city: any): boolean => {
+  if (!city) return false;
+  const check = (val: unknown) => {
+    const str = String(val ?? "").trim().toLowerCase();
+    return str.includes("gurugram") || str.includes("gurgaon");
+  };
+  if (Array.isArray(city)) {
+    return city.some((item) => check(item?.label || item?.value || item));
+  }
+  return check(city?.label || city?.value || city);
+};
+
 interface FormData {
   fullName: string;
   email: string;
@@ -811,6 +1610,8 @@ export default function CreateAccount({ step }: { step: number }) {
   const [generatedCpCode, setGeneratedCpCode] = useState<string | null>(null);
   const [showCpCodeDialog, setShowCpCodeDialog] = useState(false);
 
+  const showZoneField = useMemo(() => isGurugramCity(formData.city), [formData.city]);
+
   const { data } = useQuery<CitiesResponse, Error, string[]>({
     queryKey: ["cities"],
     queryFn: getCityApiHandler,
@@ -829,6 +1630,16 @@ export default function CreateAccount({ step }: { step: number }) {
     }
   }, [dispatch]);
 
+  const handleCityChange = useCallback((value: any) => {
+    dispatch(setFormField({ key: "city", value }));
+    if (!isGurugramCity(value)) {
+      dispatch(setFormField({ key: "zone", value: null }));
+      setFormErrors((prev) => ({ ...prev, city: "", zone: "" }));
+    } else {
+      setFormErrors((prev) => ({ ...prev, city: "" }));
+    }
+  }, [dispatch]);
+
   const handleUpload = (uploadedFile: any) => {
     dispatch(setFormField({ key: "profilePhoto", value: uploadedFile }));
     dispatch(setFormField({ key: "profilePreview", value: URL.createObjectURL(uploadedFile) }));
@@ -843,26 +1654,26 @@ export default function CreateAccount({ step }: { step: number }) {
         errors.email = "Invalid email format";
       }
 
-      // Owner Step 1: City and Zone are required
+      // Owner Step 1: City is required, Zone only required if Gurugram/Gurgaon
       if (userData?.role === USER_TYPE.OWNER) {
         if (!formData.city) {
           errors.city = "City is required";
         }
-        if (!(formData as any).zone) {
+        if (showZoneField && !(formData as any).zone) {
           errors.zone = "Zone is required";
         }
       }
     }
 
     if (step === 2) {
-      // Channel Partner Step 2: City and Zone are required
+      // Channel Partner Step 2: City is required, Zone only required if Gurugram/Gurgaon
       if (
         (Array.isArray(formData.city) && formData.city.length === 0) ||
         !formData.city
       ) {
         errors.city = "City is required";
       }
-      if (!(formData as any).zone) {
+      if (showZoneField && !(formData as any).zone) {
         errors.zone = "Zone is required";
       }
       if (!formData.businessSince)
@@ -872,7 +1683,7 @@ export default function CreateAccount({ step }: { step: number }) {
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
-  }, [formData, step, userData]);
+  }, [formData, step, userData, showZoneField]);
 
   const handleNextStep = () => {
     if (validateStep()) {
@@ -1025,7 +1836,7 @@ export default function CreateAccount({ step }: { step: number }) {
           intent: (propertyIntent ?? LIST_TYPE.SELL) as ListType,
           phone: userData.phone,
           city: (formData.city as any)?.label ?? "",
-          zone: (formData as any).zone?.value ?? "",
+          ...(showZoneField ? { zone: (formData as any).zone?.value ?? "" } : {}),
         };
 
         if (formData.profilePhoto) {
@@ -1073,7 +1884,7 @@ export default function CreateAccount({ step }: { step: number }) {
           cities: Array.isArray(formData.city)
             ? formData.city.map((item) => item.label).join(",")
             : (formData.city as any)?.label ?? "",
-          zone: (formData as any).zone?.value ?? "",
+          ...(showZoneField ? { zone: (formData as any).zone?.value ?? "" } : {}),
           aboutYourSelf: formData.about,
           intent: (propertyIntent ?? LIST_TYPE.SELL) as ListType,
           phone: userData?.phone ?? "",
@@ -1212,7 +2023,7 @@ export default function CreateAccount({ step }: { step: number }) {
                   )}
                 </div>
 
-                {/* OWNER STEP 1: City & Zone */}
+                {/* OWNER STEP 1: City & Conditional Zone */}
                 {userData?.role === USER_TYPE.OWNER && (
                   <>
                     <p className="required-label text-sm 1xl:text-base text-text-black">
@@ -1223,10 +2034,7 @@ export default function CreateAccount({ step }: { step: number }) {
                         isMulti={false}
                         isError={false}
                         placeholder={'Search city'}
-                        onChange={(value: OptionType) => {
-                          dispatch(setFormField({ key: "city", value }));
-                          setFormErrors((prev) => ({ ...prev, city: "" }));
-                        }}
+                        onChange={handleCityChange}
                         loadOptions={loadCities}
                         value={formData.city}
                         minHeight={"47px"}
@@ -1238,29 +2046,33 @@ export default function CreateAccount({ step }: { step: number }) {
                       )}
                     </div>
 
-                    <p className="required-label text-sm 1xl:text-base text-text-black mt-2">
-                      Select Zone
-                    </p>
-                    <div>
-                      <DynamicSelect
-                        isMulti={false}
-                        isError={Boolean(formErrors.zone)}
-                        placeholder={"Select Zone"}
-                        onChange={(value: OptionType) => {
-                          dispatch(setFormField({ key: "zone", value }));
-                          setFormErrors((prev) => ({ ...prev, zone: "" }));
-                        }}
-                        options={ZONE_OPTIONS}
-                        value={(formData as any).zone}
-                        minHeight={"47px"}
-                        fontwidth={"14px"}
-                      />
-                      {formErrors.zone && (
-                        <p className="pt-1 text-red-500 text-xs">
-                          {formErrors.zone}
+                    {showZoneField && (
+                      <>
+                        <p className="required-label text-sm 1xl:text-base text-text-black mt-2">
+                          Select Zone
                         </p>
-                      )}
-                    </div>
+                        <div>
+                          <DynamicSelect
+                            isMulti={false}
+                            isError={Boolean(formErrors.zone)}
+                            placeholder={"Select Zone"}
+                            onChange={(value: OptionType) => {
+                              dispatch(setFormField({ key: "zone", value }));
+                              setFormErrors((prev) => ({ ...prev, zone: "" }));
+                            }}
+                            options={ZONE_OPTIONS}
+                            value={(formData as any).zone}
+                            minHeight={"47px"}
+                            fontwidth={"14px"}
+                          />
+                          {formErrors.zone && (
+                            <p className="pt-1 text-red-500 text-xs">
+                              {formErrors.zone}
+                            </p>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
 
@@ -1328,10 +2140,7 @@ export default function CreateAccount({ step }: { step: number }) {
                         isMulti={true}
                         isError={false}
                         placeholder={'Search city'}
-                        onChange={(value: OptionType) => {
-                          dispatch(setFormField({ key: "city", value }));
-                          setFormErrors((prev) => ({ ...prev, city: "" }));
-                        }}
+                        onChange={handleCityChange}
                         loadOptions={loadCities}
                         value={formData.city ?? []}
                         minHeight={"47px"}
@@ -1343,29 +2152,33 @@ export default function CreateAccount({ step }: { step: number }) {
                       )}
                     </div>
 
-                    <p className="required-label text-sm 1xl:text-base text-text-black mt-2">
-                      Select Zone
-                    </p>
-                    <div>
-                      <DynamicSelect
-                        isMulti={false}
-                        isError={Boolean(formErrors.zone)}
-                        placeholder={"Select Zone"}
-                        onChange={(value: OptionType) => {
-                          dispatch(setFormField({ key: "zone", value }));
-                          setFormErrors((prev) => ({ ...prev, zone: "" }));
-                        }}
-                        options={ZONE_OPTIONS}
-                        value={(formData as any).zone}
-                        minHeight={"47px"}
-                        fontwidth={"14px"}
-                      />
-                      {formErrors.zone && (
-                        <p className="pt-1 text-red-500 text-xs">
-                          {formErrors.zone}
+                    {showZoneField && (
+                      <>
+                        <p className="required-label text-sm 1xl:text-base text-text-black mt-2">
+                          Select Zone
                         </p>
-                      )}
-                    </div>
+                        <div>
+                          <DynamicSelect
+                            isMulti={false}
+                            isError={Boolean(formErrors.zone)}
+                            placeholder={"Select Zone"}
+                            onChange={(value: OptionType) => {
+                              dispatch(setFormField({ key: "zone", value }));
+                              setFormErrors((prev) => ({ ...prev, zone: "" }));
+                            }}
+                            options={ZONE_OPTIONS}
+                            value={(formData as any).zone}
+                            minHeight={"47px"}
+                            fontwidth={"14px"}
+                          />
+                          {formErrors.zone && (
+                            <p className="pt-1 text-red-500 text-xs">
+                              {formErrors.zone}
+                            </p>
+                          )}
+                        </div>
+                      </>
+                    )}
 
                     <p className="required-label text-sm 1xl:text-base text-text-black">
                       In Business Since
